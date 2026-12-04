@@ -6,10 +6,11 @@ on:
 permissions:
   contents: read
 
-# PRs: a new push cancels the superseded run. main: every commit gets its own complete run.
+# Runs are dispatched by hand. Re-dispatching on a branch cancels that branch's older run,
+# so a run left queued for an offline self-hosted runner cannot go stale. main runs are never cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   android:
@@ -35,12 +36,14 @@ jobs:
 
       # No secrets are needed: google-services.json and signing keys are optional.
       # Unit tests run first so a failing test is reported before the slower packaging step.
-      # Keep Gradle's worker pool small on the shared Docker runner.
+      # Keep Gradle's worker pool small on the shared Docker runner, and compile Kotlin inside the
+      # Gradle daemon: a separate Kotlin daemon doubles the memory use, and the runner's memory
+      # limit then kills the Gradle daemon during the release compile.
       - name: Unit tests
-        run: ./gradlew :rubik-model:jvmTest :rubik-vision:testAndroidHostTest :rubik-solver:testAndroidHostTest --max-workers=2 --no-parallel --console=plain
+        run: ./gradlew :rubik-model:jvmTest :rubik-vision:testAndroidHostTest :rubik-solver:testAndroidHostTest --max-workers=2 --no-parallel --console=plain -Pkotlin.compiler.execution.strategy=in-process
 
       - name: Build debug APK and release bundle
-        run: ./gradlew :composeApp:assembleDebug :composeApp:bundleRelease --max-workers=2 --no-parallel --console=plain
+        run: ./gradlew :composeApp:assembleDebug :composeApp:bundleRelease --max-workers=2 --no-parallel --console=plain -Pkotlin.compiler.execution.strategy=in-process
 
       - uses: actions/upload-artifact@v7
         with:
