@@ -6,10 +6,11 @@ on:
 permissions:
   contents: read
 
-# PRs: a new push cancels the superseded run. main: every commit gets its own complete run.
+# Runs are dispatched by hand. Re-dispatching on a branch cancels that branch's older run,
+# so a run left queued for an offline self-hosted runner cannot go stale. main runs are never cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   android:
