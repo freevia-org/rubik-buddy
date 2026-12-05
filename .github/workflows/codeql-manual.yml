@@ -20,6 +20,7 @@ permissions:
 
 jobs:
   analyze:
+    if: github.ref == 'refs/heads/main'
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ inputs.runner == 'hosted' && matrix.hosted-runner || matrix.runner }}
     # The Mac mini's work folder path contains a space; quote the generated script path
