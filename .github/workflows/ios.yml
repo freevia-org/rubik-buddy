@@ -10,10 +10,11 @@ defaults:
   run:
     shell: '/bin/bash -e "{0}"'
 
-# PRs: a new push cancels the superseded run. main: every commit gets its own complete run.
+# Runs are dispatched by hand. Re-dispatching on a branch cancels that branch's older run,
+# so a run left queued for an offline self-hosted runner cannot go stale. main runs are never cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   simulator:
@@ -86,6 +87,10 @@ jobs:
 
   archive:
     name: Unsigned iPhone archive and App Store kit
+    # Both jobs share the one Mac mini runner, so they never overlap anyway. Waiting on the
+    # simulator job skips the slower archive when tests or metadata validation already failed,
+    # and lets this job restore the Kotlin/Native cache that the simulator job just saved.
+    needs: simulator
     runs-on: rubik-buddy-macmini
     timeout-minutes: 30
     steps:
@@ -94,8 +99,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0   # the build number is derived from the commit count
 
-      - name: Validate App Store metadata and screenshot assets
-        run: python3 scripts/validate-app-store.py
+      # App Store metadata is validated once, in the simulator job this job waits on.
 
       - name: Show selected Xcode
         run: xcodebuild -version
