@@ -22,6 +22,11 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ inputs.runner == 'hosted' && matrix.hosted-runner || matrix.runner }}
+    # The Mac mini's work folder path contains a space; quote the generated script path
+    # (same default as ios.yml). Plain `shell: bash` fails there before the step starts.
+    defaults:
+      run:
+        shell: '/bin/bash -e "{0}"'
     timeout-minutes: ${{ inputs.runner == 'local' && contains(matrix.runner, '-i5-') && 180 || 120 }}
     strategy:
       fail-fast: false
@@ -74,7 +79,6 @@ jobs:
       # Compare with ios-env.sh's diagnostics inside the traced build.
       - name: Report Swift host architecture before tracing
         if: matrix.language == 'swift'
-        shell: bash
         run: |
           printf 'Runner architecture: %s\n' "$RUNNER_ARCH"
           printf 'Process architecture: %s\n' "$(/usr/bin/uname -m)"
