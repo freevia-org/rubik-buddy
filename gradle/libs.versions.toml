@@ -13,7 +13,7 @@ junitPlatform = "1.14.3"
 truth = "1.4.4"
 kotlinxCoroutines = "1.11.0"
 firebaseAppDistribution = "5.2.1"
-googleServices = "4.4.4"
+googleServices = "4.6.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
